@@ -1,26 +1,180 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-pipo-yellow: #D9D28B;
+  --color-pipo-lime: #B2BD7E;
+  --color-pipo-olive: #8E9162;
+  --color-pipo-green: #6A795D;
+  --color-pipo-dark: #2F3A2B;
+  --color-pipo-deep: #222B1F;
+  --font-sans: var(--font-nunito), "Nunito", sans-serif;
+  --font-display: var(--font-fredoka), "Fredoka", sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+:root {
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-nunito), "Nunito", sans-serif;
+  background-color: #4A5741;
+}
+
+.font-display {
+  font-family: var(--font-fredoka), "Fredoka", sans-serif;
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-16px) rotate(1.2deg);
+  }
+}
+
+@keyframes floatMedium {
+  0%, 100% {
+    transform: translateY(0px) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(-11px) rotate(2deg);
+  }
+}
+
+@keyframes floatMini {
+  0%, 100% {
+    transform: translateY(0px) translateX(0px);
+  }
+  50% {
+    transform: translateY(-9px) translateX(5px);
+  }
+}
+
+@keyframes glowPulse {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes swooshDash {
+  0% {
+    stroke-dashoffset: 360;
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.25;
+  }
+}
+
+@keyframes fallSoft {
+  0% {
+    transform: translateY(-28px) rotate(-6deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(110px) rotate(8deg);
+    opacity: 0;
+  }
+}
+
+@keyframes popIn {
+  0% {
+    transform: scale(0.92) translateY(12px);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes slideUpFade {
+  0% {
+    transform: translateY(18px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes ringExpand {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 5.5s ease-in-out infinite;
+}
+
+.animate-float-medium {
+  animation: floatMedium 4.2s ease-in-out infinite;
+}
+
+.animate-float-mini {
+  animation: floatMini 3.4s ease-in-out infinite;
+}
+
+.animate-glow-pulse {
+  animation: glowPulse 4s ease-in-out infinite;
+}
+
+.animate-swoosh-dash {
+  stroke-dasharray: 180 180;
+  animation: swooshDash 3.2s linear infinite;
+}
+
+.animate-fall-soft {
+  animation: fallSoft 4.2s ease-in-out infinite;
+}
+
+.animate-pop-in {
+  animation: popIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-slide-up {
+  animation: slideUpFade 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-ring-expand {
+  animation: ringExpand 1.9s ease-out infinite;
+}
+
+/* Custom scrollbar hidden for console carousel */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Console glass card utility */
+.console-panel {
+  background: rgba(47, 58, 43, 0.76);
+  border: 1px solid rgba(217, 210, 139, 0.28);
+  backdrop-filter: blur(12px);
 }
