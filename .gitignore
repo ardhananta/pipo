@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# large 3D model files (exceed GitHub 100 MB limit)
+components/Assets/pipocharandhand/BoyChar.glb
+components/Assets/pipocharandhand/GirlChar.glb
