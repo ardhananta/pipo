@@ -126,6 +126,189 @@ body {
   }
 }
 
+@keyframes cloudFloatRight {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes cloudFloatRightAlt {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(10px);
+  }
+}
+
+@keyframes cloudFloatLeft {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(12px);
+  }
+}
+
+@keyframes cloudFloatLeftAlt {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.animate-cloud-right {
+  animation: cloudFloatRight 6s ease-in-out infinite;
+}
+
+.animate-cloud-right-alt {
+  animation: cloudFloatRightAlt 7.2s ease-in-out infinite;
+}
+
+.animate-cloud-left {
+  animation: cloudFloatLeft 6.5s ease-in-out infinite;
+}
+
+.animate-cloud-left-alt {
+  animation: cloudFloatLeftAlt 7.8s ease-in-out infinite;
+}
+
+@keyframes planeFlyOut {
+  0% {
+    transform: translate(0px, 0px) rotate(0deg) scale(1);
+    opacity: 1;
+  }
+  20% {
+    transform: translate(18px, 6px) rotate(4deg) scale(1.03);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-115vw, -12vh) rotate(-14deg) scale(1.12);
+    opacity: 0;
+  }
+}
+
+.animate-plane-fly {
+  animation: planeFlyOut 0.9s cubic-bezier(0.32, 0.08, 0.25, 1) forwards;
+}
+
+/* === Live2D-style coded character animations === */
+@keyframes l2dBreath {
+  0%, 100% {
+    transform: translateY(0px) scaleY(1);
+  }
+  50% {
+    transform: translateY(-4px) scaleY(1.012);
+  }
+}
+
+@keyframes l2dHeadSway {
+  0%, 100% {
+    transform: rotate(-1.6deg) translateY(0px);
+  }
+  50% {
+    transform: rotate(2.1deg) translateY(-3px);
+  }
+}
+
+@keyframes l2dAhogeBounce {
+  0%, 100% {
+    transform: rotate(-6deg) scaleY(1);
+  }
+  30% {
+    transform: rotate(8deg) scaleY(1.05);
+  }
+  65% {
+    transform: rotate(-3deg) scaleY(0.98);
+  }
+}
+
+@keyframes l2dTieSwing {
+  0%, 100% {
+    transform: rotate(-3.5deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes l2dArmWaveR {
+  0%, 100% {
+    transform: rotate(-2.5deg) translateY(0px);
+  }
+  50% {
+    transform: rotate(3.2deg) translateY(-3px);
+  }
+}
+
+@keyframes l2dArmWaveL {
+  0%, 100% {
+    transform: rotate(2deg) translateY(0px);
+  }
+  50% {
+    transform: rotate(-3.5deg) translateY(-2px);
+  }
+}
+
+@keyframes l2dHairBack {
+  0%, 100% {
+    transform: rotate(-2deg) skewX(-0.8deg);
+  }
+  50% {
+    transform: rotate(2.2deg) skewX(0.9deg);
+  }
+}
+
+@keyframes l2dSkirtSway {
+  0%, 100% {
+    transform: rotate(-1.2deg) scaleX(1);
+  }
+  50% {
+    transform: rotate(1.4deg) scaleX(1.012);
+  }
+}
+
+.l2d-breath {
+  animation: l2dBreath 3.6s ease-in-out infinite;
+}
+
+.l2d-head {
+  animation: l2dHeadSway 4.2s ease-in-out infinite;
+}
+
+.l2d-ahoge {
+  animation: l2dAhogeBounce 2.6s ease-in-out infinite;
+}
+
+.l2d-tie {
+  animation: l2dTieSwing 3.4s ease-in-out infinite;
+  animation-delay: 0.25s;
+}
+
+.l2d-arm-r {
+  animation: l2dArmWaveR 3.1s ease-in-out infinite;
+}
+
+.l2d-arm-l {
+  animation: l2dArmWaveL 3.8s ease-in-out infinite;
+  animation-delay: 0.3s;
+}
+
+.l2d-hair-back {
+  animation: l2dHairBack 4.4s ease-in-out infinite;
+  animation-delay: 0.2s;
+}
+
+.l2d-skirt {
+  animation: l2dSkirtSway 3.9s ease-in-out infinite;
+  animation-delay: 0.15s;
+}
+
 .animate-float-slow {
   animation: floatSlow 5.5s ease-in-out infinite;
 }
