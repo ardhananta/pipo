@@ -34,6 +34,23 @@ export function Live2DCharacter({
         className={`relative select-none pointer-events-none ${className}`}
         style={{ width: "100%", aspectRatio: "2100 / 1920" }}
       >
+        {/* Belakang baju (di belakang kaki, tetap ikut napas & parallax torso) */}
+        <div
+          className="absolute inset-0 transition-transform duration-200 ease-out"
+          style={{ transform: bodyTransform }}
+        >
+          <div
+            className="absolute inset-0 l2d-breath"
+            style={{ transformOrigin: "53% 62%" }}
+          >
+            <img
+              src="/assets/boypartboy/behind-torso.png"
+              alt=""
+              className="absolute inset-0 w-full h-full object-contain"
+            />
+          </div>
+        </div>
+
         {/* Kaki (menapak stabil di tanah) */}
         <img
           src="/assets/boypartboy/boy-leg.png"
@@ -50,13 +67,6 @@ export function Live2DCharacter({
             className="absolute inset-0 l2d-breath"
             style={{ transformOrigin: "53% 62%" }}
           >
-            {/* Belakang baju */}
-            <img
-              src="/assets/boypartboy/behind-torso.png"
-              alt=""
-              className="absolute inset-0 w-full h-full object-contain"
-            />
-
             {/* Lengan kiri */}
             <img
               src="/assets/boypartboy/arm-l.png"
@@ -138,6 +148,14 @@ export function Live2DCharacter({
         />
       </div>
 
+      {/* Rok belakang (di belakang kaki) */}
+      <img
+        src="/assets/bodypartgirl/behind-rok.png"
+        alt=""
+        className="absolute inset-0 w-full h-full object-contain l2d-skirt"
+        style={{ transformOrigin: "51% 52%" }}
+      />
+
       {/* Kaki kanan & kiri (menapak stabil) */}
       <img
         src="/assets/bodypartgirl/kaki-kanan.png"
@@ -148,14 +166,6 @@ export function Live2DCharacter({
         src="/assets/bodypartgirl/kaki-kiri.png"
         alt=""
         className="absolute inset-0 w-full h-full object-contain"
-      />
-
-      {/* Rok belakang */}
-      <img
-        src="/assets/bodypartgirl/behind-rok.png"
-        alt=""
-        className="absolute inset-0 w-full h-full object-contain l2d-skirt"
-        style={{ transformOrigin: "51% 52%" }}
       />
 
       {/* Upper body wrapper (napas + parallax Live2D) */}
