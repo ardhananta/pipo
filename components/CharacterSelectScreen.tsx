@@ -1,11 +1,13 @@
 "use client";
 
 import React from "react";
+import { LogOut } from "lucide-react";
 
 export type SelectedCharacterId = "dirga" | "nita";
 
 interface CharacterSelectScreenProps {
   onSelectCharacter: (character: SelectedCharacterId) => void;
+  onLogout?: () => void;
 }
 
 function CuteStars() {
@@ -133,9 +135,27 @@ function CurvedName({
 
 export function CharacterSelectScreen({
   onSelectCharacter,
+  onLogout,
 }: CharacterSelectScreenProps) {
   return (
     <main className="relative h-screen w-screen bg-white overflow-hidden flex items-center justify-center select-none">
+      {onLogout && (
+        <button
+          type="button"
+          onClick={onLogout}
+          aria-label="Keluar akun"
+          className="inline-flex items-center gap-1.5 rounded-2xl bg-white px-4 py-2 font-display text-sm font-bold text-[#FF8C00] hover:bg-[#FFF5E6] transition-colors cursor-pointer"
+          style={{
+            position: "fixed",
+            bottom: 20,
+            left: 20,
+            zIndex: 40,
+            border: "2px solid rgba(255,140,0,0.65)",
+          }}
+        >
+          <LogOut className="w-4 h-4" /> Keluar
+        </button>
+      )}
       {/* Awan sudut kiri atas (nempel tepi layar) */}
       <div
         aria-hidden="true"

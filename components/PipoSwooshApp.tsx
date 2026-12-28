@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import { Loader2 } from "lucide-react";
 import { AuthScreen } from "./AuthScreen";
 import { LandingPage } from "./LandingPage";
 import {
@@ -10,24 +11,209 @@ import {
 import { CloseupProfileScreen } from "./CloseupProfileScreen";
 import { CalibrationScreen } from "./CalibrationScreen";
 import { GameMenuScreen } from "./GameMenuScreen";
-import { PlayerProfile } from "@/lib/types";
-import { CalibrationResult } from "@/lib/pipo-ble";
+import { OnboardingStep, PlayerProfile } from "@/lib/types";
+import { CalibrationResult, loadCalibrationData } from "@/lib/pipo-ble";
+import { auth } from "@/lib/firebase";
+import {
+  fetchPlayerProfile,
+  logoutPlayer,
+  updatePlayerOnboarding,
+} from "@/lib/firebase-service";
+import {
+  clearServerSession,
+  fetchServerSession,
+  loadLocalOnboarding,
+  OnboardingPatch,
+  saveLocalOnboarding,
+  syncServerSession,
+  updateServerSession,
+} from "@/lib/auth-client";
 
-type AppStep =
-  | "landing"
-  | "auth"
-  | "character-select"
-  | "closeup-profile"
-  | "calibration"
-  | "game-menu";
+type AppStep = "landing" | "auth" | OnboardingStep;
 
 export function PipoSwooshApp() {
+  const [initializing, setInitializing] = useState(true);
   const [step, setStep] = useState<AppStep>("landing");
   const [profile, setProfile] = useState<PlayerProfile | null>(null);
   const [selectedCharacter, setSelectedCharacter] =
     useState<SelectedCharacterId>("dirga");
   const [playerClass, setPlayerClass] = useState<string>("");
   const [calibration, setCalibration] = useState<CalibrationResult | null>(null);
+
+  const persistProgress = useCallback(
+    (uid: string | undefined, patch: OnboardingPatch) => {
+      if (!uid || uid === "local") return;
+      saveLocalOnboarding(uid, patch);
+      void updateServerSession(patch);
+      void updatePlayerOnboarding(uid, patch).catch(() => {
+        // Best-effort remote sync; local + JWT session keep progress intact
+      });
+    },
+    []
+  );
+
+  // Restore JWT session & Firebase auth state on mount so users who stop midway
+  // through character creation resume right where they left off instead of going back to login.
+  useEffect(() => {
+    let cancelled = false;
+
+    async function restoreSession() {
+      try {
+        const [serverSession] = await Promise.all([
+          fetchServerSession(),
+          auth.authStateReady(),
+        ]);
+
+        if (cancelled) return;
+
+        const firebaseUser = auth.currentUser;
+
+        if (firebaseUser) {
+          const uid = firebaseUser.uid;
+          const localDraft = loadLocalOnboarding(uid);
+
+          let remoteProfile: PlayerProfile | null = null;
+          try {
+            remoteProfile = await fetchPlayerProfile(uid);
+          } catch {
+            // Fallback to JWT session / local draft if RTDB is unreachable
+          }
+
+          if (cancelled) return;
+
+          const resolvedCharacter: SelectedCharacterId =
+            remoteProfile?.character ??
+            serverSession?.character ??
+            localDraft?.character ??
+            "dirga";
+          const resolvedClass =
+            remoteProfile?.kelas ??
+            serverSession?.kelas ??
+            localDraft?.kelas ??
+            "";
+          const resolvedStep: OnboardingStep =
+            remoteProfile?.onboardingStep ??
+            (serverSession?.uid === uid
+              ? serverSession.onboardingStep
+              : undefined) ??
+            localDraft?.onboardingStep ??
+            "character-select";
+          const resolvedNama =
+            remoteProfile?.nama ??
+            (serverSession?.uid === uid ? serverSession.nama : undefined) ??
+            localDraft?.nama ??
+            firebaseUser.displayName ??
+            firebaseUser.email?.split("@")[0] ??
+            "Pemain Pipo";
+          const resolvedEmail =
+            remoteProfile?.email ??
+            firebaseUser.email ??
+            (serverSession?.uid === uid ? serverSession.email : undefined) ??
+            localDraft?.email;
+
+          const mergedProfile: PlayerProfile = {
+            uid,
+            email: resolvedEmail,
+            nama: resolvedNama,
+            avatar: remoteProfile?.avatar ?? "pipo-bot",
+            character:
+              remoteProfile?.character ??
+              (serverSession?.uid === uid
+                ? serverSession.character
+                : undefined) ??
+              localDraft?.character,
+            kelas: resolvedClass || undefined,
+            onboardingStep: resolvedStep,
+            totalBintang: remoteProfile?.totalBintang ?? 0,
+            scores: remoteProfile?.scores ?? {},
+          };
+
+          saveLocalOnboarding(uid, {
+            nama: mergedProfile.nama,
+            email: mergedProfile.email,
+            character: mergedProfile.character,
+            kelas: mergedProfile.kelas,
+            onboardingStep: resolvedStep,
+          });
+
+          // Ensure HttpOnly JWT cookie is issued/synced for this active Firebase user
+          if (!serverSession || serverSession.uid !== uid) {
+            void syncServerSession(mergedProfile);
+          }
+
+          setProfile(mergedProfile);
+          setSelectedCharacter(resolvedCharacter);
+          setPlayerClass(resolvedClass);
+          setCalibration(loadCalibrationData());
+          setStep(resolvedStep);
+          return;
+        }
+
+        if (serverSession) {
+          const localDraft = loadLocalOnboarding(serverSession.uid);
+          const resolvedCharacter: SelectedCharacterId =
+            serverSession.character ?? localDraft?.character ?? "dirga";
+          const resolvedClass = serverSession.kelas ?? localDraft?.kelas ?? "";
+          const resolvedStep: OnboardingStep =
+            serverSession.onboardingStep ??
+            localDraft?.onboardingStep ??
+            "character-select";
+
+          setProfile({
+            uid: serverSession.uid,
+            email: serverSession.email,
+            nama: serverSession.nama,
+            avatar: "pipo-bot",
+            character: serverSession.character ?? localDraft?.character,
+            kelas: resolvedClass || undefined,
+            onboardingStep: resolvedStep,
+            totalBintang: 0,
+          });
+          setSelectedCharacter(resolvedCharacter);
+          setPlayerClass(resolvedClass);
+          setCalibration(loadCalibrationData());
+          setStep(resolvedStep);
+          return;
+        }
+
+        setStep("landing");
+      } finally {
+        if (!cancelled) {
+          setInitializing(false);
+        }
+      }
+    }
+
+    void restoreSession();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleLogout = useCallback(async () => {
+    await Promise.allSettled([logoutPlayer(), clearServerSession()]);
+    setProfile(null);
+    setSelectedCharacter("dirga");
+    setPlayerClass("");
+    setCalibration(null);
+    setStep("auth");
+  }, []);
+
+  if (initializing) {
+    return (
+      <main className="min-h-screen w-full bg-white flex flex-col items-center justify-center gap-5 select-none">
+        <img
+          src="/assets/logo-pipo.png"
+          alt="Logo PiPo"
+          className="w-[180px] sm:w-[220px] h-auto"
+        />
+        <div className="flex items-center gap-2 font-display text-lg font-bold text-[#FF8C00]">
+          <Loader2 className="w-5 h-5 animate-spin" />
+          Memuat sesi kamu...
+        </div>
+      </main>
+    );
+  }
 
   if (step === "landing") {
     return <LandingPage onContinue={() => setStep("auth")} />;
@@ -37,8 +223,15 @@ export function PipoSwooshApp() {
     return (
       <AuthScreen
         onAuthenticated={(loggedProfile) => {
+          const nextStep: OnboardingStep =
+            loggedProfile.onboardingStep ?? "character-select";
           setProfile(loggedProfile);
-          setStep("character-select");
+          if (loggedProfile.character) {
+            setSelectedCharacter(loggedProfile.character);
+          }
+          setPlayerClass(loggedProfile.kelas ?? "");
+          setCalibration(loadCalibrationData());
+          setStep(nextStep);
         }}
       />
     );
@@ -49,7 +242,23 @@ export function PipoSwooshApp() {
       <CharacterSelectScreen
         onSelectCharacter={(character) => {
           setSelectedCharacter(character);
+          setProfile((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  character,
+                  onboardingStep: "closeup-profile",
+                }
+              : prev
+          );
+          persistProgress(profile?.uid, {
+            character,
+            onboardingStep: "closeup-profile",
+          });
           setStep("closeup-profile");
+        }}
+        onLogout={() => {
+          void handleLogout();
         }}
       />
     );
@@ -60,19 +269,42 @@ export function PipoSwooshApp() {
       <CloseupProfileScreen
         character={selectedCharacter}
         initialName={profile?.nama ?? ""}
-        onBack={() => setStep("character-select")}
+        initialClass={playerClass}
+        onBack={() => {
+          setProfile((prev) =>
+            prev ? { ...prev, onboardingStep: "character-select" } : prev
+          );
+          persistProgress(profile?.uid, {
+            onboardingStep: "character-select",
+          });
+          setStep("character-select");
+        }}
         onComplete={({ namaPanggilan, kelas }) => {
           setPlayerClass(kelas);
-          setProfile((prev) =>
-            prev
-              ? { ...prev, nama: namaPanggilan }
-              : {
-                  uid: "local",
-                  nama: namaPanggilan,
-                  avatar: "pipo-bot",
-                  totalBintang: 0,
-                }
-          );
+          const nextProfile: PlayerProfile = profile
+            ? {
+                ...profile,
+                nama: namaPanggilan,
+                character: selectedCharacter,
+                kelas,
+                onboardingStep: "calibration",
+              }
+            : {
+                uid: "local",
+                nama: namaPanggilan,
+                avatar: "pipo-bot",
+                character: selectedCharacter,
+                kelas,
+                onboardingStep: "calibration",
+                totalBintang: 0,
+              };
+          setProfile(nextProfile);
+          persistProgress(nextProfile.uid, {
+            nama: namaPanggilan,
+            character: selectedCharacter,
+            kelas,
+            onboardingStep: "calibration",
+          });
           setStep("calibration");
         }}
       />
@@ -83,9 +315,23 @@ export function PipoSwooshApp() {
     return (
       <CalibrationScreen
         playerName={profile?.nama ?? "Teman Pipo"}
-        onBack={() => setStep("closeup-profile")}
+        onBack={() => {
+          setProfile((prev) =>
+            prev ? { ...prev, onboardingStep: "closeup-profile" } : prev
+          );
+          persistProgress(profile?.uid, {
+            onboardingStep: "closeup-profile",
+          });
+          setStep("closeup-profile");
+        }}
         onComplete={(result) => {
           setCalibration(result);
+          setProfile((prev) =>
+            prev ? { ...prev, onboardingStep: "game-menu" } : prev
+          );
+          persistProgress(profile?.uid, {
+            onboardingStep: "game-menu",
+          });
           setStep("game-menu");
         }}
       />
@@ -98,13 +344,26 @@ export function PipoSwooshApp() {
       playerClass={playerClass}
       character={selectedCharacter}
       calibration={calibration}
-      onRecalibrate={() => setStep("calibration")}
-      onChangeCharacter={() => setStep("character-select")}
+      onRecalibrate={() => {
+        setProfile((prev) =>
+          prev ? { ...prev, onboardingStep: "calibration" } : prev
+        );
+        persistProgress(profile?.uid, {
+          onboardingStep: "calibration",
+        });
+        setStep("calibration");
+      }}
+      onChangeCharacter={() => {
+        setProfile((prev) =>
+          prev ? { ...prev, onboardingStep: "character-select" } : prev
+        );
+        persistProgress(profile?.uid, {
+          onboardingStep: "character-select",
+        });
+        setStep("character-select");
+      }}
       onLogout={() => {
-        setProfile(null);
-        setPlayerClass("");
-        setCalibration(null);
-        setStep("auth");
+        void handleLogout();
       }}
     />
   );

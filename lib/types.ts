@@ -11,6 +11,14 @@ export type GameId = "home" | "math-swoosh" | "word-catch" | "eco-sort";
 
 export type AvatarId = "pipo-bot" | "pipo-star" | "pipo-leaf" | "pipo-spark" | "pipo-cloud";
 
+export type CharacterId = "dirga" | "nita";
+
+export type OnboardingStep =
+  | "character-select"
+  | "closeup-profile"
+  | "calibration"
+  | "game-menu";
+
 export type Difficulty = "mudah" | "sedang" | "seru";
 
 export interface UserScore {
@@ -20,8 +28,12 @@ export interface UserScore {
 
 export interface PlayerProfile {
   uid: string;
+  email?: string;
   nama: string;
   avatar: AvatarId;
+  character?: CharacterId;
+  kelas?: string;
+  onboardingStep?: OnboardingStep;
   totalBintang: number;
   isDemo?: boolean;
   scores?: Record<string, UserScore>;
