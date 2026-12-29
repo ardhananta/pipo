@@ -8,16 +8,13 @@ import {
   registerPlayer,
   translateAuthError,
 } from "@/lib/firebase-service";
+import {
+  loadLocalOnboarding,
+  saveLocalOnboarding,
+  syncServerSession,
+} from "@/lib/auth-client";
 
-function toFirebaseEmail(raw: string): string {
-  const trimmed = raw.trim();
-  if (trimmed.includes("@")) return trimmed;
-  const slug = trimmed
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "")
-    .slice(0, 32);
-  return `${slug || "pemain"}@piposwoosh.local`;
-}
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 interface AuthScreenProps {
   onAuthenticated?: (profile: PlayerProfile) => void;
@@ -26,6 +23,7 @@ interface AuthScreenProps {
 export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [nama, setNama] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -38,8 +36,21 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
     e.preventDefault();
     setError(null);
 
-    if (!nama.trim() || !password) {
-      setError("Isi nama dan password dulu ya");
+    const cleanNama = nama.trim();
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (mode === "register" && !cleanNama) {
+      setError("Isi nama kamu dulu ya");
+      return;
+    }
+
+    if (!cleanEmail || !EMAIL_PATTERN.test(cleanEmail)) {
+      setError("Isi email yang valid dulu ya");
+      return;
+    }
+
+    if (!password) {
+      setError("Isi password dulu ya");
       return;
     }
 
@@ -49,21 +60,45 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
     }
 
     if (mode === "register" && password !== confirmPassword) {
-      setError("Password kedua belum sama, cek lagi ya");
+      setError("Konfirmasi password belum sama, cek lagi ya");
       return;
     }
 
     setLoading(true);
     try {
-      const email = toFirebaseEmail(nama);
-      const profile =
+      const rawProfile =
         mode === "login"
-          ? await loginPlayer(email, password)
-          : await registerPlayer(email, password, nama.trim(), "pipo-bot");
+          ? await loginPlayer(cleanEmail, password)
+          : await registerPlayer(cleanEmail, password, cleanNama, "pipo-bot");
+
+      const localDraft =
+        mode === "login" ? loadLocalOnboarding(rawProfile.uid) : null;
+      const mergedProfile: PlayerProfile = {
+        ...rawProfile,
+        email: rawProfile.email ?? cleanEmail,
+        character: rawProfile.character ?? localDraft?.character,
+        kelas: rawProfile.kelas ?? localDraft?.kelas,
+        onboardingStep:
+          rawProfile.onboardingStep ??
+          localDraft?.onboardingStep ??
+          "character-select",
+      };
+
+      saveLocalOnboarding(mergedProfile.uid, {
+        nama: mergedProfile.nama,
+        email: mergedProfile.email,
+        character: mergedProfile.character,
+        kelas: mergedProfile.kelas,
+        onboardingStep: mergedProfile.onboardingStep,
+      });
+
+      // Tukar Firebase ID Token (JWT RS256) dengan HttpOnly JWT session cookie (HS256)
+      await syncServerSession(mergedProfile);
+
       if (onAuthenticated) {
-        onAuthenticated(profile);
+        onAuthenticated(mergedProfile);
       } else {
-        setSuccessProfile(profile);
+        setSuccessProfile(mergedProfile);
       }
     } catch (err: unknown) {
       const code =
@@ -75,6 +110,12 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
       setLoading(false);
     }
   };
+
+  const isRegister = mode === "register";
+  const inputHeightClass = isRegister
+    ? "h-[62px] sm:h-[68px]"
+    : "h-[74px] sm:h-[82px]";
+  const inputGapClass = isRegister ? "mt-5 sm:mt-6" : "mt-7 sm:mt-8";
 
   return (
     <main className="relative min-h-screen w-full bg-white overflow-hidden flex items-center justify-center px-6 py-8">
@@ -126,7 +167,11 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
         <img
           src="/assets/logo-pipo.png"
           alt="Logo PiPo"
-          className="w-[210px] sm:w-[250px] md:w-[270px] h-auto mb-10 sm:mb-12 select-none"
+          className={`h-auto select-none transition-all ${
+            isRegister
+              ? "w-[180px] sm:w-[215px] md:w-[230px] mb-6 sm:mb-7"
+              : "w-[210px] sm:w-[250px] md:w-[270px] mb-10 sm:mb-12"
+          }`}
         />
 
         {successProfile ? (
@@ -158,31 +203,55 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
         ) : (
           <form
             onSubmit={handleSubmit}
+            noValidate
             className="w-full flex flex-col items-center"
           >
-            {/* Input Nama */}
-            <div className="relative w-full">
+            {/* Input Nama (khusus Register) */}
+            {isRegister && (
+              <div className="relative w-full animate-pop-in">
+                <label
+                  htmlFor="pipo-nama"
+                  className="absolute -top-[13px] left-7 bg-white px-2 font-display text-[19px] sm:text-[21px] font-bold text-[#FF8C00] leading-none pointer-events-none"
+                >
+                  Nama
+                </label>
+                <input
+                  id="pipo-nama"
+                  type="text"
+                  value={nama}
+                  onChange={(e) => setNama(e.target.value)}
+                  autoComplete="name"
+                  placeholder="Nama lengkap atau panggilan"
+                  className={`w-full ${inputHeightClass} rounded-[26px] sm:rounded-[28px] border-[3.5px] border-[#FF8C00] bg-white px-7 text-base sm:text-lg font-bold text-[#8A4600] placeholder:font-semibold placeholder:text-[#FF8C00]/35 focus:outline-none focus:ring-4 focus:ring-[#FF8C00]/15 transition-shadow`}
+                />
+              </div>
+            )}
+
+            {/* Input Email */}
+            <div className={`relative w-full ${isRegister ? inputGapClass : ""}`}>
               <label
-                htmlFor="pipo-nama"
-                className="absolute -top-[13px] left-7 bg-white px-2 font-display text-[20px] sm:text-[22px] font-bold text-[#FF8C00] leading-none pointer-events-none"
+                htmlFor="pipo-email"
+                className="absolute -top-[13px] left-7 bg-white px-2 font-display text-[19px] sm:text-[21px] font-bold text-[#FF8C00] leading-none pointer-events-none"
               >
-                Nama
+                Email
               </label>
               <input
-                id="pipo-nama"
-                type="text"
-                value={nama}
-                onChange={(e) => setNama(e.target.value)}
-                autoComplete="username"
-                className="w-full h-[74px] sm:h-[82px] rounded-[26px] sm:rounded-[28px] border-[3.5px] border-[#FF8C00] bg-white px-7 text-lg font-bold text-[#8A4600] focus:outline-none focus:ring-4 focus:ring-[#FF8C00]/15 transition-shadow"
+                id="pipo-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+                inputMode="email"
+                placeholder="contoh@email.com"
+                className={`w-full ${inputHeightClass} rounded-[26px] sm:rounded-[28px] border-[3.5px] border-[#FF8C00] bg-white px-7 text-base sm:text-lg font-bold text-[#8A4600] placeholder:font-semibold placeholder:text-[#FF8C00]/35 focus:outline-none focus:ring-4 focus:ring-[#FF8C00]/15 transition-shadow`}
               />
             </div>
 
             {/* Input Password */}
-            <div className="relative w-full mt-7 sm:mt-8">
+            <div className={`relative w-full ${inputGapClass}`}>
               <label
                 htmlFor="pipo-password"
-                className="absolute -top-[13px] left-7 bg-white px-2 font-display text-[20px] sm:text-[22px] font-bold text-[#FF8C00] leading-none pointer-events-none"
+                className="absolute -top-[13px] left-7 bg-white px-2 font-display text-[19px] sm:text-[21px] font-bold text-[#FF8C00] leading-none pointer-events-none"
               >
                 Password
               </label>
@@ -194,18 +263,19 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
                 autoComplete={
                   mode === "login" ? "current-password" : "new-password"
                 }
-                className="w-full h-[74px] sm:h-[82px] rounded-[26px] sm:rounded-[28px] border-[3.5px] border-[#FF8C00] bg-white px-7 text-lg font-bold text-[#8A4600] focus:outline-none focus:ring-4 focus:ring-[#FF8C00]/15 transition-shadow"
+                placeholder="Minimal 6 karakter"
+                className={`w-full ${inputHeightClass} rounded-[26px] sm:rounded-[28px] border-[3.5px] border-[#FF8C00] bg-white px-7 text-base sm:text-lg font-bold text-[#8A4600] placeholder:font-semibold placeholder:text-[#FF8C00]/35 focus:outline-none focus:ring-4 focus:ring-[#FF8C00]/15 transition-shadow`}
               />
             </div>
 
             {/* Input Konfirmasi Password (khusus Register) */}
-            {mode === "register" && (
-              <div className="relative w-full mt-7 sm:mt-8 animate-pop-in">
+            {isRegister && (
+              <div className={`relative w-full ${inputGapClass} animate-pop-in`}>
                 <label
                   htmlFor="pipo-password-confirm"
-                  className="absolute -top-[13px] left-7 bg-white px-2 font-display text-[20px] sm:text-[22px] font-bold text-[#FF8C00] leading-none pointer-events-none"
+                  className="absolute -top-[13px] left-7 bg-white px-2 font-display text-[19px] sm:text-[21px] font-bold text-[#FF8C00] leading-none pointer-events-none"
                 >
-                  Password
+                  Konfirmasi Password
                 </label>
                 <input
                   id="pipo-password-confirm"
@@ -213,13 +283,14 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   autoComplete="new-password"
-                  className="w-full h-[74px] sm:h-[82px] rounded-[26px] sm:rounded-[28px] border-[3.5px] border-[#FF8C00] bg-white px-7 text-lg font-bold text-[#8A4600] focus:outline-none focus:ring-4 focus:ring-[#FF8C00]/15 transition-shadow"
+                  placeholder="Ulangi password kamu"
+                  className={`w-full ${inputHeightClass} rounded-[26px] sm:rounded-[28px] border-[3.5px] border-[#FF8C00] bg-white px-7 text-base sm:text-lg font-bold text-[#8A4600] placeholder:font-semibold placeholder:text-[#FF8C00]/35 focus:outline-none focus:ring-4 focus:ring-[#FF8C00]/15 transition-shadow`}
                 />
               </div>
             )}
 
             {/* Garis pemisah tipis sejajar penuh dengan lebar kotak input */}
-            <div className="w-full h-[1.5px] bg-[#FF8C00]/65 mt-6 mb-3.5" />
+            <div className="w-full h-[1.5px] bg-[#FF8C00]/65 mt-5 mb-3" />
 
             {/* Teks tautan Daftar / Login */}
             <p className="text-[14px] sm:text-[15px] text-[#FF8C00] text-center font-normal">
@@ -267,7 +338,9 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
             <button
               type="submit"
               disabled={loading}
-              className="mt-5 sm:mt-6 w-full h-[78px] sm:h-[86px] rounded-[26px] sm:rounded-[28px] border-[3.5px] border-[#FF8C00] bg-white font-display text-[32px] sm:text-[38px] font-bold tracking-wide text-[#FF8C00] hover:bg-[#FFF5E6] active:scale-[0.985] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 leading-none"
+              className={`mt-4 sm:mt-5 w-full ${
+                isRegister ? "h-[66px] sm:h-[74px]" : "h-[78px] sm:h-[86px]"
+              } rounded-[26px] sm:rounded-[28px] border-[3.5px] border-[#FF8C00] bg-white font-display text-[30px] sm:text-[36px] font-bold tracking-wide text-[#FF8C00] hover:bg-[#FFF5E6] active:scale-[0.985] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 leading-none`}
             >
               {loading ? (
                 <Loader2 className="w-8 h-8 animate-spin" />

@@ -8,6 +8,7 @@ import { Live2DCharacter } from "./Live2DCharacter";
 interface CloseupProfileScreenProps {
   character: SelectedCharacterId;
   initialName?: string;
+  initialClass?: string;
   onBack: () => void;
   onComplete: (data: { namaPanggilan: string; kelas: string }) => void;
 }
@@ -91,13 +92,14 @@ function CuteHearts() {
 export function CloseupProfileScreen({
   character,
   initialName = "",
+  initialClass = "",
   onBack,
   onComplete,
 }: CloseupProfileScreenProps) {
   const [namaPanggilan, setNamaPanggilan] = useState(
     initialName || (character === "dirga" ? "Dirga" : "Nita")
   );
-  const [kelas, setKelas] = useState("");
+  const [kelas, setKelas] = useState(initialClass);
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
