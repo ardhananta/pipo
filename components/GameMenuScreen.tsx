@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { LogOut, RefreshCw, X } from "lucide-react";
+import { LogOut, RefreshCw, SlidersHorizontal, X } from "lucide-react";
 import { SelectedCharacterId } from "./CharacterSelectScreen";
+import { CalibrationResult } from "@/lib/pipo-ble";
 
 export interface GameMenuItem {
   id: string;
@@ -42,6 +43,8 @@ interface GameMenuScreenProps {
   playerName: string;
   playerClass?: string;
   character: SelectedCharacterId;
+  calibration?: CalibrationResult | null;
+  onRecalibrate?: () => void;
   onChangeCharacter: () => void;
   onLogout: () => void;
 }
@@ -50,6 +53,8 @@ export function GameMenuScreen({
   playerName,
   playerClass,
   character,
+  calibration,
+  onRecalibrate,
   onChangeCharacter,
   onLogout,
 }: GameMenuScreenProps) {
@@ -204,6 +209,27 @@ export function GameMenuScreen({
               </div>
 
               <div className="flex flex-col gap-2">
+                {onRecalibrate && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileOpen(false);
+                      onRecalibrate();
+                    }}
+                    className="w-full inline-flex items-center justify-center gap-2 font-display font-bold cursor-pointer transition-colors hover:bg-[#FFF3DC]"
+                    style={{
+                      borderRadius: 12,
+                      border: "2px solid #FF8C00",
+                      padding: "8px 12px",
+                      fontSize: 13,
+                      color: "#FF8C00",
+                      backgroundColor: "#FFFFFF",
+                    }}
+                  >
+                    <SlidersHorizontal className="w-4 h-4" /> Kalibrasi Ulang
+                    {calibration ? ` (${calibration.threshold}g)` : ""}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => {

@@ -3,6 +3,7 @@ import {
   signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged,
+  updateProfile,
   User,
 } from "firebase/auth";
 import {
@@ -14,12 +15,41 @@ import {
   Unsubscribe,
 } from "firebase/database";
 import { auth, database } from "./firebase";
-import { AvatarId, LeaderboardEntry, PlayerProfile } from "./types";
+import {
+  AvatarId,
+  CharacterId,
+  LeaderboardEntry,
+  OnboardingStep,
+  PlayerProfile,
+} from "./types";
 import { DEMO_LEADERBOARD } from "./game-data";
+
+const VALID_CHARACTERS = new Set<CharacterId>(["dirga", "nita"]);
+const VALID_STEPS = new Set<OnboardingStep>([
+  "character-select",
+  "closeup-profile",
+  "calibration",
+  "game-menu",
+]);
+
+function parseCharacter(val: unknown): CharacterId | undefined {
+  if (typeof val === "string" && VALID_CHARACTERS.has(val as CharacterId)) {
+    return val as CharacterId;
+  }
+  return undefined;
+}
+
+function parseOnboardingStep(val: unknown): OnboardingStep | undefined {
+  if (typeof val === "string" && VALID_STEPS.has(val as OnboardingStep)) {
+    return val as OnboardingStep;
+  }
+  return undefined;
+}
 
 export function translateAuthError(code?: string): string {
   switch (code) {
     case "auth/invalid-credential":
+      return "Email atau password salah, coba cek lagi ya";
     case "auth/wrong-password":
       return "Password salah, coba lagi ya";
     case "auth/user-not-found":
@@ -28,6 +58,8 @@ export function translateAuthError(code?: string): string {
       return "Email ini sudah dipakai. Coba masuk saja ya";
     case "auth/invalid-email":
       return "Format email belum benar, cek lagi ya";
+    case "auth/missing-email":
+      return "Isi email dulu ya";
     case "auth/weak-password":
       return "Password minimal 6 karakter biar aman";
     case "auth/too-many-requests":
@@ -36,6 +68,9 @@ export function translateAuthError(code?: string): string {
       return "Koneksi internet lagi bermasalah, coba lagi ya";
     case "auth/operation-not-allowed":
       return "Login Email/Password belum aktif di Firebase Console. Kamu bisa pakai Mode Demo dulu!";
+    case "PERMISSION_DENIED":
+    case "permission-denied":
+      return "Akses data ditolak. Pastikan aturan Firebase sudah sesuai ya";
     default:
       return "Ada kendala saat masuk. Coba beberapa saat lagi ya";
   }
@@ -52,8 +87,12 @@ export async function fetchPlayerProfile(uid: string): Promise<PlayerProfile | n
   const val = snap.val();
   return {
     uid,
+    email: typeof val.email === "string" ? val.email : undefined,
     nama: val.nama ?? "Pemain Pipo",
     avatar: (val.avatar as AvatarId) ?? "pipo-bot",
+    character: parseCharacter(val.character),
+    kelas: typeof val.kelas === "string" ? val.kelas : undefined,
+    onboardingStep: parseOnboardingStep(val.onboardingStep),
     totalBintang: Number(val.totalBintang ?? 0),
     scores: val.scores ?? {},
   };
@@ -65,11 +104,22 @@ export async function registerPlayer(
   nama: string,
   avatar: AvatarId
 ): Promise<PlayerProfile> {
-  const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+  const cleanEmail = email.trim().toLowerCase();
+  const cleanNama = nama.trim() || "Pemain Pipo";
+  const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
   const uid = cred.user.uid;
+
+  try {
+    await updateProfile(cred.user, { displayName: cleanNama });
+  } catch {
+    // Non-fatal: displayName sync is best-effort
+  }
+
   const profileData = {
-    nama: nama.trim() || "Pemain Pipo",
+    email: cleanEmail,
+    nama: cleanNama,
     avatar,
+    onboardingStep: "character-select" as OnboardingStep,
     totalBintang: 0,
   };
   await set(ref(database, `users/${uid}`), profileData);
@@ -80,16 +130,26 @@ export async function loginPlayer(
   email: string,
   password: string
 ): Promise<PlayerProfile> {
-  const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+  const cleanEmail = email.trim().toLowerCase();
+  const cred = await signInWithEmailAndPassword(auth, cleanEmail, password);
   const uid = cred.user.uid;
   const existing = await fetchPlayerProfile(uid);
-  if (existing) return existing;
+  if (existing) {
+    if (!existing.email && cleanEmail) {
+      update(ref(database, `users/${uid}`), { email: cleanEmail }).catch(() => {});
+      return { ...existing, email: cleanEmail };
+    }
+    return existing;
+  }
 
   // Buat profil awal bila belum ada node users/{uid}
-  const fallbackName = email.split("@")[0] || "Pemain Pipo";
+  const fallbackName =
+    cred.user.displayName?.trim() || cleanEmail.split("@")[0] || "Pemain Pipo";
   const profileData = {
+    email: cleanEmail,
     nama: fallbackName,
     avatar: "pipo-bot" as AvatarId,
+    onboardingStep: "character-select" as OnboardingStep,
     totalBintang: 0,
   };
   await set(ref(database, `users/${uid}`), profileData);
@@ -98,6 +158,36 @@ export async function loginPlayer(
 
 export async function logoutPlayer(): Promise<void> {
   await signOut(auth);
+}
+
+export async function updatePlayerOnboarding(
+  uid: string,
+  patch: {
+    nama?: string;
+    email?: string;
+    character?: CharacterId;
+    kelas?: string;
+    onboardingStep?: OnboardingStep;
+  }
+): Promise<void> {
+  const payload: Record<string, string> = {};
+  if (patch.nama !== undefined && patch.nama.trim()) {
+    payload.nama = patch.nama.trim();
+  }
+  if (patch.email !== undefined && patch.email.trim()) {
+    payload.email = patch.email.trim().toLowerCase();
+  }
+  if (patch.character !== undefined) {
+    payload.character = patch.character;
+  }
+  if (patch.kelas !== undefined) {
+    payload.kelas = patch.kelas.trim();
+  }
+  if (patch.onboardingStep !== undefined) {
+    payload.onboardingStep = patch.onboardingStep;
+  }
+  if (Object.keys(payload).length === 0) return;
+  await update(ref(database, `users/${uid}`), payload);
 }
 
 export async function updatePlayerAvatar(
