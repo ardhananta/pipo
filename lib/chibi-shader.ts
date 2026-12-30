@@ -217,8 +217,22 @@ export function applyChibiStyle(
   root.traverse((obj) => {
     if (!(obj as THREE.Mesh).isMesh) return;
     const mesh = obj as THREE.Mesh;
+
     const origMat = mesh.material as THREE.MeshStandardMaterial | THREE.MeshBasicMaterial | undefined;
-    const map = origMat && "map" in origMat ? (origMat.map as THREE.Texture | null) : null;
+    // Blender Emission node exports the image texture to emissiveMap instead of map
+    const map =
+      origMat && "map" in origMat && origMat.map
+        ? (origMat.map as THREE.Texture)
+        : origMat && "emissiveMap" in origMat && origMat.emissiveMap
+        ? (origMat.emissiveMap as THREE.Texture)
+        : null;
+
+    // Sembunyikan mesh duplikat/sculpt tanpa UV & tanpa material (mencegah Z-fighting pink di BoyChar/GirlChar)
+    const hasUv = Boolean(mesh.geometry?.attributes?.uv);
+    if (!hasUv && !map) {
+      mesh.visible = false;
+      return;
+    }
 
     const toonMat = createChibiToonMaterial(map, { dimmed: initialDim });
     toonMaterials.push(toonMat);

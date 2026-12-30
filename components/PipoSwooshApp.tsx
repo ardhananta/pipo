@@ -10,7 +10,9 @@ import {
 } from "./CharacterSelectScreen";
 import { CloseupProfileScreen } from "./CloseupProfileScreen";
 import { CalibrationScreen } from "./CalibrationScreen";
-import { GameMenuScreen } from "./GameMenuScreen";
+import { GameMenuItem, GameMenuScreen } from "./GameMenuScreen";
+import { ObjectionSetupScreen } from "./ObjectionSetupScreen";
+import { ObjectionGameScreen } from "./ObjectionGameScreen";
 import { OnboardingStep, PlayerProfile } from "@/lib/types";
 import { CalibrationResult, loadCalibrationData } from "@/lib/pipo-ble";
 import { auth } from "@/lib/firebase";
@@ -29,7 +31,13 @@ import {
   updateServerSession,
 } from "@/lib/auth-client";
 
-type AppStep = "landing" | "auth" | OnboardingStep;
+type AppStep =
+  | "landing"
+  | "auth"
+  | OnboardingStep
+  | "player-setup"
+  | "objection-game"
+  | "game-soon";
 
 export function PipoSwooshApp() {
   const [initializing, setInitializing] = useState(true);
@@ -39,6 +47,7 @@ export function PipoSwooshApp() {
     useState<SelectedCharacterId>("dirga");
   const [playerClass, setPlayerClass] = useState<string>("");
   const [calibration, setCalibration] = useState<CalibrationResult | null>(null);
+  const [selectedGame, setSelectedGame] = useState<GameMenuItem | null>(null);
 
   const persistProgress = useCallback(
     (uid: string | undefined, patch: OnboardingPatch) => {
@@ -338,12 +347,92 @@ export function PipoSwooshApp() {
     );
   }
 
+  if (step === "player-setup" && selectedGame) {
+    return (
+      <ObjectionSetupScreen
+        gameTitle={selectedGame.title}
+        playerName={profile?.nama ?? "Player 1"}
+        playerCharacter={selectedCharacter}
+        onBack={() => setStep("game-menu")}
+        onStartGame={() => {
+          if (selectedGame.id === "objection") {
+            setStep("objection-game");
+          } else {
+            setStep("game-soon");
+          }
+        }}
+      />
+    );
+  }
+
+  if (step === "objection-game") {
+    return (
+      <ObjectionGameScreen
+        p1Name={profile?.nama ?? "Player 1"}
+        p2Name={selectedCharacter === "dirga" ? "Nita" : "Dirga"}
+        onBack={() => setStep("player-setup")}
+      />
+    );
+  }
+
+  if (step === "game-soon" && selectedGame) {
+    return (
+      <main
+        className="min-h-screen w-full flex flex-col items-center justify-center p-6 text-center gap-4 select-none"
+        style={{ backgroundColor: "#FFF2D8" }}
+      >
+        <img
+          src={selectedGame.image}
+          alt={selectedGame.title}
+          style={{ height: 260, width: "auto" }}
+        />
+        <p
+          className="font-display font-semibold max-w-sm"
+          style={{ color: "#8A4600", fontSize: 16 }}
+        >
+          {selectedGame.desc}
+        </p>
+        <div className="flex items-center gap-3 mt-2">
+          <button
+            type="button"
+            onClick={() => setStep("player-setup")}
+            className="cursor-pointer font-display font-bold px-6 py-3"
+            style={{
+              borderRadius: 18,
+              border: "3px solid #FF8C00",
+              backgroundColor: "#FFFFFF",
+              color: "#FF8C00",
+            }}
+          >
+            Kembali ke Lobby
+          </button>
+          <button
+            type="button"
+            onClick={() => setStep("game-menu")}
+            className="cursor-pointer font-display font-bold px-6 py-3"
+            style={{
+              borderRadius: 18,
+              backgroundColor: "#FF8C00",
+              color: "#FFFFFF",
+            }}
+          >
+            Pilih Game Lain
+          </button>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <GameMenuScreen
       playerName={profile?.nama ?? "Teman Pipo"}
       playerClass={playerClass}
       character={selectedCharacter}
       calibration={calibration}
+      onSelectGame={(game) => {
+        setSelectedGame(game);
+        setStep("player-setup");
+      }}
       onRecalibrate={() => {
         setProfile((prev) =>
           prev ? { ...prev, onboardingStep: "calibration" } : prev

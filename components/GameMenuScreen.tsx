@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { LogOut, RefreshCw, SlidersHorizontal, X } from "lucide-react";
 import { SelectedCharacterId } from "./CharacterSelectScreen";
 import { CalibrationResult } from "@/lib/pipo-ble";
+import { preloadChibiCharacters } from "@/lib/chibi-loader";
 
 export interface GameMenuItem {
   id: string;
@@ -46,6 +47,7 @@ interface GameMenuScreenProps {
   calibration?: CalibrationResult | null;
   onRecalibrate?: () => void;
   onChangeCharacter: () => void;
+  onSelectGame?: (game: GameMenuItem) => void;
   onLogout: () => void;
 }
 
@@ -56,12 +58,18 @@ export function GameMenuScreen({
   calibration,
   onRecalibrate,
   onChangeCharacter,
+  onSelectGame,
   onLogout,
 }: GameMenuScreenProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const targetScrollRef = useRef(0);
   const [profileOpen, setProfileOpen] = useState(false);
   const [selectedGame, setSelectedGame] = useState<GameMenuItem | null>(null);
+
+  // Preload model 3D karakter di background agar lobby Objection langsung tampil 3D tanpa jeda
+  useEffect(() => {
+    preloadChibiCharacters();
+  }, []);
 
   // Smooth horizontal scroll mengikuti posisi kursor
   useEffect(() => {
@@ -289,7 +297,13 @@ export function GameMenuScreen({
             <button
               key={game.id}
               type="button"
-              onClick={() => setSelectedGame(game)}
+              onClick={() => {
+                if (onSelectGame) {
+                  onSelectGame(game);
+                } else {
+                  setSelectedGame(game);
+                }
+              }}
               aria-label={game.title}
               className="relative shrink-0 cursor-pointer transition-transform duration-300 ease-out hover:-translate-y-2 hover:scale-[1.03] active:scale-[0.98] focus:outline-none"
               style={{
