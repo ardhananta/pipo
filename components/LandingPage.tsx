@@ -61,7 +61,7 @@ export function LandingPage({ onContinue }: LandingPageProps) {
         {/* Awan belakang */}
         <div className="absolute top-0 -left-10 w-[80%] animate-cloud-left-alt">
           <img
-            src="/assets/awan-2.svg"
+            src="/assets/awan-2.webp"
             alt=""
             className="w-full h-auto block"
           />
@@ -69,7 +69,7 @@ export function LandingPage({ onContinue }: LandingPageProps) {
         {/* Awan depan */}
         <div className="absolute top-[56px] sm:top-[76px] md:top-[90px] left-0 w-[92%] animate-cloud-left">
           <img
-            src="/assets/awan-1.svg"
+            src="/assets/awan-1.webp"
             alt=""
             className="w-full h-auto block"
           />
@@ -87,7 +87,7 @@ export function LandingPage({ onContinue }: LandingPageProps) {
         {/* Awan belakang */}
         <div className="absolute top-0 -right-10 w-[80%] animate-cloud-right-alt">
           <img
-            src="/assets/awan-2.svg"
+            src="/assets/awan-2.webp"
             alt=""
             className="w-full h-auto -scale-x-100 block"
           />
@@ -95,7 +95,7 @@ export function LandingPage({ onContinue }: LandingPageProps) {
         {/* Awan depan */}
         <div className="absolute top-[54px] sm:top-[72px] md:top-[84px] right-0 w-[90%] animate-cloud-right">
           <img
-            src="/assets/awan-2.svg"
+            src="/assets/awan-2.webp"
             alt=""
             className="w-full h-auto -scale-x-100 block"
           />
@@ -111,7 +111,7 @@ export function LandingPage({ onContinue }: LandingPageProps) {
       >
         <div className="animate-cloud-left">
           <img
-            src="/assets/awan-2.svg"
+            src="/assets/awan-2.webp"
             alt=""
             className="w-full h-auto block"
           />
@@ -127,20 +127,20 @@ export function LandingPage({ onContinue }: LandingPageProps) {
       >
         <div className="animate-cloud-right">
           <img
-            src="/assets/awan-2.svg"
+            src="/assets/awan-2.webp"
             alt=""
             className="w-full h-auto block"
           />
         </div>
         {/* Buku 1 belakang (agak ke atas & tegak) */}
         <img
-          src="/assets/buku-1.png"
+          src="/assets/buku-1.webp"
           alt=""
           className="absolute -top-[18%] right-[14%] w-[36%] h-auto -rotate-12 z-10 animate-float-mini"
         />
         {/* Buku 1 depan (lebih miring ke kanan) */}
         <img
-          src="/assets/buku-1.png"
+          src="/assets/buku-1.webp"
           alt=""
           className="absolute top-[6%] right-[0%] w-[39%] h-auto rotate-[16deg] z-20 animate-float-mini"
           style={{ animationDelay: "0.8s" }}
@@ -152,7 +152,7 @@ export function LandingPage({ onContinue }: LandingPageProps) {
         <div className="relative flex items-center justify-center">
           {/* Pesawat kertas menyatu dengan ujung kiri huruf P pada logo PiPo */}
           <img
-            src="/assets/pesawat-1.png"
+            src="/assets/pesawat-1.webp"
             alt=""
             aria-hidden="true"
             className={`hidden sm:block absolute -left-[195px] md:-left-[260px] lg:-left-[278px] top-[34%] w-[195px] md:w-[260px] lg:w-[285px] h-auto z-0 ${
@@ -162,7 +162,7 @@ export function LandingPage({ onContinue }: LandingPageProps) {
 
           {/* Logo PiPo (diam, memudar saat transisi) */}
           <img
-            src="/assets/logo-pipo.png"
+            src="/assets/logo-pipo.webp"
             alt="Logo PiPo"
             className={`relative z-10 w-[240px] sm:w-[295px] md:w-[350px] lg:w-[380px] h-auto select-none transition-opacity duration-500 ${
               transitioning ? "opacity-0" : "opacity-100"
@@ -172,7 +172,7 @@ export function LandingPage({ onContinue }: LandingPageProps) {
 
         {/* Pesawat untuk layar sangat kecil */}
         <img
-          src="/assets/pesawat-1.png"
+          src="/assets/pesawat-1.webp"
           alt=""
           aria-hidden="true"
           className={`sm:hidden w-[150px] h-auto mt-2 ${

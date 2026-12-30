@@ -133,7 +133,7 @@ export function CloseupProfileScreen({
         }}
       >
         <img
-          src="/assets/awan-2.svg"
+          src="/assets/awan-2.webp"
           alt=""
           className="w-full h-auto block -rotate-[6deg]"
         />

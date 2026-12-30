@@ -85,14 +85,14 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
       >
         <div className="absolute top-0 right-0 w-[86%] animate-cloud-right">
           <img
-            src="/assets/awan-2.svg"
+            src="/assets/awan-2.webp"
             alt=""
             className="w-full h-auto -scale-x-100 block"
           />
         </div>
         <div className="absolute top-[68px] sm:top-[92px] md:top-[110px] -right-10 sm:-right-12 w-[78%] animate-cloud-right-alt">
           <img
-            src="/assets/awan-2.svg"
+            src="/assets/awan-2.webp"
             alt=""
             className="w-full h-auto -scale-x-100 block"
           />
@@ -106,14 +106,14 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
       >
         <div className="absolute bottom-[56px] sm:bottom-[76px] md:bottom-[92px] -left-12 sm:-left-14 w-[76%] animate-cloud-left-alt">
           <img
-            src="/assets/awan-2.svg"
+            src="/assets/awan-2.webp"
             alt=""
             className="w-full h-auto block"
           />
         </div>
         <div className="absolute bottom-0 left-0 w-[88%] animate-cloud-left">
           <img
-            src="/assets/awan-2.svg"
+            src="/assets/awan-2.webp"
             alt=""
             className="w-full h-auto block"
           />
@@ -124,7 +124,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
       <div className="relative z-10 w-full max-w-[440px] flex flex-col items-center">
         {/* Logo PiPo */}
         <img
-          src="/assets/logo-pipo.png"
+          src="/assets/logo-pipo.webp"
           alt="Logo PiPo"
           className="w-[210px] sm:w-[250px] md:w-[270px] h-auto mb-10 sm:mb-12 select-none"
         />

@@ -36,7 +36,7 @@ export function Live2DCharacter({
       >
         {/* Kaki (menapak stabil di tanah) */}
         <img
-          src="/assets/boypartboy/boy-leg.png"
+          src="/assets/boypartboy/boy-leg.webp"
           alt=""
           className="absolute inset-0 w-full h-full object-contain"
         />
@@ -52,14 +52,14 @@ export function Live2DCharacter({
           >
             {/* Belakang baju */}
             <img
-              src="/assets/boypartboy/behind-torso.png"
+              src="/assets/boypartboy/behind-torso.webp"
               alt=""
               className="absolute inset-0 w-full h-full object-contain"
             />
 
             {/* Lengan kiri */}
             <img
-              src="/assets/boypartboy/arm-l.png"
+              src="/assets/boypartboy/arm-l.webp"
               alt=""
               className="absolute inset-0 w-full h-full object-contain l2d-arm-l"
               style={{ transformOrigin: "64% 40%" }}
@@ -67,14 +67,14 @@ export function Live2DCharacter({
 
             {/* Torso depan */}
             <img
-              src="/assets/boypartboy/boy-torso.png"
+              src="/assets/boypartboy/boy-torso.webp"
               alt="Dirga"
               className="absolute inset-0 w-full h-full object-contain"
             />
 
             {/* Dasi mengayun lembut */}
             <img
-              src="/assets/boypartboy/tie.png"
+              src="/assets/boypartboy/tie.webp"
               alt=""
               className="absolute inset-0 w-full h-full object-contain l2d-tie"
               style={{ transformOrigin: "55% 43%" }}
@@ -82,7 +82,7 @@ export function Live2DCharacter({
 
             {/* Lengan kanan (menjangkau ke depan) */}
             <img
-              src="/assets/boypartboy/arm-r.png"
+              src="/assets/boypartboy/arm-r.webp"
               alt=""
               className="absolute inset-0 w-full h-full object-contain l2d-arm-r"
               style={{ transformOrigin: "44% 38%" }}
@@ -101,12 +101,12 @@ export function Live2DCharacter({
                 style={{ transformOrigin: "50% 36%" }}
               >
                 <img
-                  src="/assets/boypartboy/head.png"
+                  src="/assets/boypartboy/head.webp"
                   alt=""
                   className="absolute inset-0 w-full h-full object-contain"
                 />
                 <img
-                  src="/assets/boypartboy/ahoge.png"
+                  src="/assets/boypartboy/ahoge.webp"
                   alt=""
                   className="absolute inset-0 w-full h-full object-contain l2d-ahoge"
                   style={{ transformOrigin: "45% 10%" }}
@@ -131,7 +131,7 @@ export function Live2DCharacter({
         style={{ transform: hairBackTransform }}
       >
         <img
-          src="/assets/bodypartgirl/rambut-belakang.png"
+          src="/assets/bodypartgirl/rambut-belakang.webp"
           alt=""
           className="absolute inset-0 w-full h-full object-contain l2d-hair-back"
           style={{ transformOrigin: "51% 24%" }}
@@ -140,19 +140,19 @@ export function Live2DCharacter({
 
       {/* Kaki kanan & kiri (menapak stabil) */}
       <img
-        src="/assets/bodypartgirl/kaki-kanan.png"
+        src="/assets/bodypartgirl/kaki-kanan.webp"
         alt=""
         className="absolute inset-0 w-full h-full object-contain"
       />
       <img
-        src="/assets/bodypartgirl/kaki-kiri.png"
+        src="/assets/bodypartgirl/kaki-kiri.webp"
         alt=""
         className="absolute inset-0 w-full h-full object-contain"
       />
 
       {/* Rok belakang */}
       <img
-        src="/assets/bodypartgirl/behind-rok.png"
+        src="/assets/bodypartgirl/behind-rok.webp"
         alt=""
         className="absolute inset-0 w-full h-full object-contain l2d-skirt"
         style={{ transformOrigin: "51% 52%" }}
@@ -169,7 +169,7 @@ export function Live2DCharacter({
         >
           {/* Rok depan */}
           <img
-            src="/assets/bodypartgirl/rok.png"
+            src="/assets/bodypartgirl/rok.webp"
             alt=""
             className="absolute inset-0 w-full h-full object-contain l2d-skirt"
             style={{ transformOrigin: "51% 52%" }}
@@ -177,14 +177,14 @@ export function Live2DCharacter({
 
           {/* Torso bawah */}
           <img
-            src="/assets/bodypartgirl/torso-bawah.png"
+            src="/assets/bodypartgirl/torso-bawah.webp"
             alt=""
             className="absolute inset-0 w-full h-full object-contain"
           />
 
           {/* Tangan kiri */}
           <img
-            src="/assets/bodypartgirl/tangan-kiri.png"
+            src="/assets/bodypartgirl/tangan-kiri.webp"
             alt=""
             className="absolute inset-0 w-full h-full object-contain l2d-arm-l"
             style={{ transformOrigin: "65% 40%" }}
@@ -192,14 +192,14 @@ export function Live2DCharacter({
 
           {/* Torso depan */}
           <img
-            src="/assets/bodypartgirl/torso.png"
+            src="/assets/bodypartgirl/torso.webp"
             alt="Nita"
             className="absolute inset-0 w-full h-full object-contain"
           />
 
           {/* Pita dasi mengayun lembut */}
           <img
-            src="/assets/bodypartgirl/tie.png"
+            src="/assets/bodypartgirl/tie.webp"
             alt=""
             className="absolute inset-0 w-full h-full object-contain l2d-tie"
             style={{ transformOrigin: "57% 41%" }}
@@ -207,7 +207,7 @@ export function Live2DCharacter({
 
           {/* Tangan kanan (menjangkau ke depan) */}
           <img
-            src="/assets/bodypartgirl/tangan-kanan.png"
+            src="/assets/bodypartgirl/tangan-kanan.webp"
             alt=""
             className="absolute inset-0 w-full h-full object-contain l2d-arm-r"
             style={{ transformOrigin: "45% 36%" }}
@@ -226,12 +226,12 @@ export function Live2DCharacter({
               style={{ transformOrigin: "52% 38%" }}
             >
               <img
-                src="/assets/bodypartgirl/kepala.png"
+                src="/assets/bodypartgirl/kepala.webp"
                 alt=""
                 className="absolute inset-0 w-full h-full object-contain"
               />
               <img
-                src="/assets/bodypartgirl/ahoge.png"
+                src="/assets/bodypartgirl/ahoge.webp"
                 alt=""
                 className="absolute inset-0 w-full h-full object-contain l2d-ahoge"
                 style={{ transformOrigin: "48% 7%" }}

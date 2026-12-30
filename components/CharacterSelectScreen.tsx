@@ -142,7 +142,7 @@ export function CharacterSelectScreen({
         className="pointer-events-none fixed -top-[4%] -left-[3%] z-0 w-[23%] min-w-[160px] max-w-[360px] animate-cloud-left"
       >
         <img
-          src="/assets/awan-2.svg"
+          src="/assets/awan-2.webp"
           alt=""
           className="w-full h-auto block -rotate-[4deg]"
         />
@@ -154,7 +154,7 @@ export function CharacterSelectScreen({
         className="pointer-events-none fixed -top-[2%] -right-[3%] z-0 w-[21%] min-w-[150px] max-w-[330px] animate-cloud-right"
       >
         <img
-          src="/assets/awan-2.svg"
+          src="/assets/awan-2.webp"
           alt=""
           className="w-full h-auto block -scale-x-100 rotate-[12deg]"
         />
@@ -188,7 +188,7 @@ export function CharacterSelectScreen({
 
           {/* Gambar karakter Dirga */}
           <img
-            src="/assets/boychara-1.png"
+            src="/assets/boychara-1.webp"
             alt="Dirga"
             className="pointer-events-auto cursor-pointer absolute left-[5.5%] top-[10%] w-[45.5%] h-auto z-10 transition-transform duration-300 group-hover:scale-[1.03]"
           />
@@ -224,7 +224,7 @@ export function CharacterSelectScreen({
 
           {/* Gambar karakter Nita — menyatu rapi tanpa celah putih di atas kartu */}
           <img
-            src="/assets/girlchara-1.png"
+            src="/assets/girlchara-1.webp"
             alt="Nita"
             className="pointer-events-auto cursor-pointer absolute left-[48%] top-[10.5%] w-[50%] h-auto rotate-[2.5deg] z-10 transition-transform duration-300 group-hover:scale-[1.03]"
           />
