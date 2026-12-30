@@ -13,6 +13,8 @@ import {
   Trophy,
 } from "lucide-react";
 import { applyChibiStyle } from "@/lib/chibi-shader";
+import { getOrApplyChibiStyle, loadChibiGltf } from "@/lib/chibi-loader";
+import { SelectedCharacterId } from "./CharacterSelectScreen";
 import {
   dealInitialHands,
   evaluateCardLocally,
@@ -26,6 +28,8 @@ import {
 interface ObjectionGameScreenProps {
   p1Name?: string;
   p2Name?: string;
+  p1Character?: SelectedCharacterId;
+  p2Character?: SelectedCharacterId;
   onBack: () => void;
 }
 
@@ -289,56 +293,96 @@ function CardTemplate({
       type="button"
       disabled={!active || disabled}
       onClick={() => onPlay(card, index)}
-      className="group text-left flex flex-col justify-between transition-all duration-200 focus:outline-none"
+      className={`group relative shrink-0 text-left transition-all duration-200 focus:outline-none ${
+        active && !disabled
+          ? "hover:-translate-y-2 hover:scale-[1.04] active:scale-[0.98]"
+          : ""
+      }`}
       style={{
-        width: "clamp(155px, 17vw, 220px)",
-        minHeight: 112,
-        padding: "10px 12px",
-        borderRadius: 18,
-        backgroundColor: active ? "#FFFDF7" : "rgba(255, 248, 235, 0.62)",
-        border: active ? "3px solid #FF8C00" : "2.5px dashed #B58863",
-        boxShadow: active
-          ? "0 6px 0 rgba(126, 65, 51, 0.22)"
-          : "none",
-        opacity: active ? 1 : 0.65,
+        width: "clamp(108px, 9.6vw, 134px)",
+        aspectRatio: "380 / 643",
+        background: "transparent",
+        border: "none",
+        padding: 0,
+        opacity: active ? 1 : 0.68,
         cursor: active && !disabled ? "pointer" : "not-allowed",
-        transform: active ? "translateY(0)" : "translateY(4px)",
+        filter: active
+          ? "drop-shadow(0 6px 12px rgba(91, 43, 44, 0.28))"
+          : "drop-shadow(0 3px 6px rgba(91, 43, 44, 0.14))",
       }}
     >
-      <div className="flex items-center justify-between gap-1 mb-1">
-        <span
-          className="font-display font-bold rounded-md px-1.5 py-0.5"
-          style={{
-            fontSize: 10,
-            backgroundColor: "#FFEED2",
-            color: "#8A4600",
-          }}
-        >
-          {card.tag} · [{hotkey}]
-        </span>
-        <span
-          className="font-display font-extrabold rounded-md px-1.5 py-0.5"
-          style={{
-            fontSize: 11,
-            backgroundColor: "#FF8C00",
-            color: "#FFFFFF",
-          }}
-        >
-          {card.points} pt
-        </span>
-      </div>
+      {/* Template artwork kartu Sanggahan! */}
+      <img
+        src="/assets/card-sanggahan.webp"
+        alt=""
+        draggable={false}
+        style={{
+          position: "absolute",
+          inset: 0,
+          width: "100%",
+          height: "100%",
+          objectFit: "contain",
+          pointerEvents: "none",
+          userSelect: "none",
+        }}
+      />
 
+      {/* Isi teks sanggahan berada rapi di area krem (tidak menutupi tulisan "Sanggahan!" di bawah) */}
       <div
-        className="font-display font-extrabold leading-tight"
-        style={{ fontSize: 13, color: "#5B2B2C" }}
+        className="flex flex-col justify-between overflow-hidden"
+        style={{
+          position: "absolute",
+          top: "7%",
+          left: "10%",
+          right: "10%",
+          bottom: "23%",
+          zIndex: 1,
+        }}
       >
-        {card.title}
-      </div>
-      <div
-        className="font-display font-medium leading-snug mt-0.5 line-clamp-2"
-        style={{ fontSize: 11, color: "#7E4133" }}
-      >
-        {card.argument}
+        <div className="flex items-center justify-between gap-1">
+          <span
+            className="font-display font-bold rounded-md px-1.5 py-0.5 truncate"
+            style={{
+              fontSize: 9,
+              backgroundColor: "#FFE1B2",
+              color: "#7E4133",
+            }}
+          >
+            {card.tag}·[{hotkey}]
+          </span>
+          <span
+            className="font-display font-extrabold rounded-md px-1.5 py-0.5 shrink-0"
+            style={{
+              fontSize: 9.5,
+              backgroundColor: "#FF8C00",
+              color: "#FFFFFF",
+            }}
+          >
+            {card.points}
+          </span>
+        </div>
+
+        <div className="my-auto py-1">
+          <div
+            className="font-display font-extrabold leading-tight text-center"
+            style={{ fontSize: "clamp(11px, 0.95vw, 13px)", color: "#5B2B2C" }}
+          >
+            {card.title}
+          </div>
+          <div
+            className="font-display font-medium leading-snug text-center mt-1"
+            style={{
+              fontSize: "clamp(9px, 0.72vw, 10.5px)",
+              color: "#7E4133",
+              display: "-webkit-box",
+              WebkitLineClamp: 4,
+              WebkitBoxOrient: "vertical",
+              overflow: "hidden",
+            }}
+          >
+            {card.argument}
+          </div>
+        </div>
       </div>
     </button>
   );
@@ -347,6 +391,8 @@ function CardTemplate({
 export function ObjectionGameScreen({
   p1Name = "Player 1",
   p2Name = "Player 2",
+  p1Character = "dirga",
+  p2Character = "nita",
   onBack,
 }: ObjectionGameScreenProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -609,14 +655,14 @@ export function ObjectionGameScreen({
     scene.add(hemi);
 
     const halfH = Math.max(height / 2, 1);
-    const camP1 = new THREE.PerspectiveCamera(56, width / halfH, 0.1, 100);
-    camP1.position.set(-2.3, 1.9, 1.85);
-    camP1.lookAt(0.15, 1.6, -2.95);
+    const camP1 = new THREE.PerspectiveCamera(62, width / halfH, 0.1, 100);
+    camP1.position.set(-2.55, 1.98, 2.85);
+    camP1.lookAt(0.65, 1.48, -2.0);
     scene.add(camP1);
 
-    const camP2 = new THREE.PerspectiveCamera(56, width / halfH, 0.1, 100);
-    camP2.position.set(2.3, 1.9, 1.85);
-    camP2.lookAt(-0.15, 1.6, -2.95);
+    const camP2 = new THREE.PerspectiveCamera(62, width / halfH, 0.1, 100);
+    camP2.position.set(2.55, 1.98, 2.85);
+    camP2.lookAt(-0.65, 1.48, -2.0);
     scene.add(camP2);
 
     const p1HandAnchor = new THREE.Group();
@@ -626,6 +672,12 @@ export function ObjectionGameScreen({
     camP2.add(p2HandAnchor);
 
     let judgeMixer: THREE.AnimationMixer | null = null;
+    let p1CharRoot: THREE.Object3D | null = null;
+    let p2CharRoot: THREE.Object3D | null = null;
+    let p1CharBaseY = 0;
+    let p2CharBaseY = 0;
+    let p1BaseRotY = Math.PI / 2;
+    let p2BaseRotY = Math.PI / 2;
 
     const loader = new GLTFLoader();
     Promise.all([
@@ -635,6 +687,8 @@ export function ObjectionGameScreen({
       loader.loadAsync("/tiny_magistrate/law_book.glb").catch(() => null),
       loader.loadAsync("/pipocharandhand/hand_right.glb").catch(() => null),
       loader.loadAsync("/pipocharandhand/hand_left.glb").catch(() => null),
+      loadChibiGltf(p1Character).catch(() => null),
+      loadChibiGltf(p2Character).catch(() => null),
     ])
       .then(
         ([
@@ -644,6 +698,8 @@ export function ObjectionGameScreen({
           lawBookGltf,
           handRightGltf,
           handLeftGltf,
+          p1Gltf,
+          p2Gltf,
         ]) => {
           if (disposed) return;
 
@@ -730,6 +786,97 @@ export function ObjectionGameScreen({
             p2HandAnchor.add(hand2);
           }
 
+          // 5. Karakter 3D lawan tepat di belakang meja sidang pendakwa, menghadap ke Hakim
+          courtroom.updateMatrixWorld(true);
+          const judgeTarget = new THREE.Vector3(0, 1.62, -3.02);
+
+          const computeDeskSeat = (
+            side: "L" | "R",
+            fallbackX: number
+          ): { pos: THREE.Vector3; rotY: number } => {
+            let deskObj: THREE.Object3D | null = null;
+            let chairObj: THREE.Object3D | null = null;
+            courtroom.traverse((o) => {
+              if (!deskObj && o.name.startsWith(`Counsel_Desk_${side}`)) {
+                deskObj = o;
+              }
+              if (!chairObj && o.name.startsWith(`Counsel_Chair_${side}`)) {
+                chairObj = o;
+              }
+            });
+
+            let seatX = fallbackX;
+            let seatZ = 1.85;
+
+            if (deskObj && chairObj) {
+              const db = new THREE.Box3().setFromObject(deskObj);
+              const cb = new THREE.Box3().setFromObject(chairObj);
+              const dc = new THREE.Vector3();
+              const cc = new THREE.Vector3();
+              db.getCenter(dc);
+              cb.getCenter(cc);
+              // Tepat di tengah antara meja pendakwa dan kursi!
+              seatX = dc.x * 0.45 + cc.x * 0.55;
+              seatZ = dc.z * 0.4 + cc.z * 0.6;
+            } else if (deskObj) {
+              const db = new THREE.Box3().setFromObject(deskObj);
+              const dc = new THREE.Vector3();
+              db.getCenter(dc);
+              seatX = dc.x;
+              seatZ = db.max.z + 0.25;
+            }
+
+            // Arah hadap tepat ke Hakim (model GLB menghadap +X secara default)
+            const dx = judgeTarget.x - seatX;
+            const dz = judgeTarget.z - seatZ;
+            const rotY = Math.atan2(-dz, dx);
+
+            return { pos: new THREE.Vector3(seatX, 0.72, seatZ), rotY };
+          };
+
+          const leftSeat = computeDeskSeat("L", -2.55);
+          const rightSeat = computeDeskSeat("R", 2.55);
+
+          if (p1Gltf) {
+            p1CharRoot = p1Gltf.scene;
+            if (p1CharRoot.parent && p1CharRoot.parent !== scene) {
+              p1CharRoot.parent.remove(p1CharRoot);
+            }
+            const st1 = getOrApplyChibiStyle(p1Gltf, () =>
+              applyChibiStyle(p1Gltf.scene, {
+                outlineThickness: 0.007,
+                outlineColor: 0x5b2b2c,
+              })
+            );
+            st1.setDimmed(false);
+            p1CharRoot.scale.setScalar(0.76);
+            p1CharRoot.position.set(leftSeat.pos.x, 0.72, leftSeat.pos.z);
+            p1BaseRotY = leftSeat.rotY;
+            p1CharRoot.rotation.set(0, p1BaseRotY, 0);
+            p1CharBaseY = p1CharRoot.position.y;
+            scene.add(p1CharRoot);
+          }
+
+          if (p2Gltf) {
+            p2CharRoot = p2Gltf.scene;
+            if (p2CharRoot.parent && p2CharRoot.parent !== scene) {
+              p2CharRoot.parent.remove(p2CharRoot);
+            }
+            const st2 = getOrApplyChibiStyle(p2Gltf, () =>
+              applyChibiStyle(p2Gltf.scene, {
+                outlineThickness: 0.007,
+                outlineColor: 0x5b2b2c,
+              })
+            );
+            st2.setDimmed(false);
+            p2CharRoot.scale.setScalar(0.76);
+            p2CharRoot.position.set(rightSeat.pos.x, 0.72, rightSeat.pos.z);
+            p2BaseRotY = rightSeat.rotY;
+            p2CharRoot.rotation.set(0, p2BaseRotY, 0);
+            p2CharBaseY = p2CharRoot.position.y;
+            scene.add(p2CharRoot);
+          }
+
           setLoaded(true);
         }
       )
@@ -784,20 +931,42 @@ export function ObjectionGameScreen({
       p2HandAnchor.rotation.z =
         Math.sin(elapsed * 2.2 + 1.1) * 0.055 + p2Punch * 0.24;
 
+      // Animasi karakter 3D lawan di belakang meja pendakwa (menghadap hakim)
+      if (p1CharRoot) {
+        p1CharRoot.rotation.y = p1BaseRotY + Math.sin(elapsed * 2.1) * 0.08;
+        p1CharRoot.position.y =
+          p1CharBaseY +
+          Math.abs(Math.sin(elapsed * 2.1)) * 0.045 +
+          p1Punch * 0.2;
+      }
+      if (p2CharRoot) {
+        p2CharRoot.rotation.y = p2BaseRotY + Math.sin(elapsed * 2.3 + 0.8) * 0.08;
+        p2CharRoot.position.y =
+          p2CharBaseY +
+          Math.abs(Math.sin(elapsed * 2.3 + 0.8)) * 0.045 +
+          p2Punch * 0.2;
+      }
+
       const w = Math.max(container.clientWidth, 1);
       const h = Math.max(container.clientHeight, 1);
       const hh = Math.floor(h / 2);
 
       renderer.setScissorTest(true);
 
+      // Layar atas (P1): tampilkan tangan P1 + karakter lawan P2 (sembunyikan tubuh P1 sendiri)
       p1HandAnchor.visible = true;
       p2HandAnchor.visible = false;
+      if (p1CharRoot) p1CharRoot.visible = false;
+      if (p2CharRoot) p2CharRoot.visible = true;
       renderer.setViewport(0, h - hh, w, hh);
       renderer.setScissor(0, h - hh, w, hh);
       renderer.render(scene, camP1);
 
+      // Layar bawah (P2): tampilkan tangan P2 + karakter lawan P1 (sembunyikan tubuh P2 sendiri)
       p1HandAnchor.visible = false;
       p2HandAnchor.visible = true;
+      if (p1CharRoot) p1CharRoot.visible = true;
+      if (p2CharRoot) p2CharRoot.visible = false;
       renderer.setViewport(0, 0, w, h - hh);
       renderer.setScissor(0, 0, w, h - hh);
       renderer.render(scene, camP2);
@@ -812,9 +981,11 @@ export function ObjectionGameScreen({
       cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
       triggerJudgeKnockRef.current = null;
+      if (p1CharRoot && p1CharRoot.parent === scene) scene.remove(p1CharRoot);
+      if (p2CharRoot && p2CharRoot.parent === scene) scene.remove(p2CharRoot);
       renderer.dispose();
     };
-  }, []);
+  }, [p1Character, p2Character]);
 
   return (
     <main
@@ -934,14 +1105,14 @@ export function ObjectionGameScreen({
           />
         </div>
 
-        {/* 3 Kartu Sanggahan P1 (sisi kanan agar tangan 3D kiri bawah tetap terlihat) */}
+        {/* 3 Kartu Sanggahan P1 di sisi KIRI (di area tangan 3D, tidak menutupi lawan di kanan) */}
         {(phase === "playing" || phase === "judging") && (
           <div
-            className="flex items-end gap-2.5"
+            className="flex items-end gap-2"
             style={{
               position: "absolute",
-              bottom: 24,
-              right: 20,
+              bottom: 20,
+              left: 16,
               pointerEvents: "auto",
             }}
           >
@@ -1009,14 +1180,14 @@ export function ObjectionGameScreen({
           />
         </div>
 
-        {/* 3 Kartu Sanggahan P2 (sisi kiri agar tangan 3D kanan bawah tetap terlihat) */}
+        {/* 3 Kartu Sanggahan P2 di sisi KANAN (di area tangan 3D, tidak menutupi lawan di kiri) */}
         {(phase === "playing" || phase === "judging") && (
           <div
-            className="flex items-end gap-2.5"
+            className="flex items-end gap-2"
             style={{
               position: "absolute",
-              bottom: 16,
-              left: 20,
+              bottom: 14,
+              right: 16,
               pointerEvents: "auto",
             }}
           >

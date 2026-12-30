@@ -370,6 +370,8 @@ export function PipoSwooshApp() {
       <ObjectionGameScreen
         p1Name={profile?.nama ?? "Player 1"}
         p2Name={selectedCharacter === "dirga" ? "Nita" : "Dirga"}
+        p1Character={selectedCharacter}
+        p2Character={selectedCharacter === "dirga" ? "nita" : "dirga"}
         onBack={() => setStep("player-setup")}
       />
     );
